@@ -1,0 +1,81 @@
+// Testes locais: todas as chamadas externas são interceptadas. Nenhum dado clínico real.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {chromium} from 'playwright';
+const root=process.cwd(), base='http://127.0.0.1:8766/Inicio-de-Jornada-Terapeutica/';
+const remote='https://ricmurtapsicologia.github.io/Inicio-de-Jornada-Terapeutica/';
+const transport=JSON.parse(fs.readFileSync('assets/screening-transport-v3.json','utf8'));
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+const reports=[];
+try {
+  const context=await browser.newContext({viewport:{width:390,height:844},locale:'pt-BR'});
+  const posts=[], unexpected=[], errors=[];
+  await context.route('**/*',async route=>{
+    const req=route.request(), url=req.url();
+    if(req.method()!=='GET'&&req.method()!=='HEAD'){
+      if(req.method()==='POST'&&url===transport.bridgeUrl){
+        const payload=JSON.parse(new URLSearchParams(req.postData()).get('payload'));
+        posts.push({id:payload.instrumentId,count:payload.responses.length,submissionId:payload.submissionId});
+        const receipt=JSON.stringify({type:'RM_SCREENING_SUBMIT_RESULT',instrumentId:payload.instrumentId,submissionId:payload.submissionId,ok:true,processing:'complete'});
+        await route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><script>setTimeout(()=>parent.postMessage('+receipt+',"*"),200)</script>'});return;
+      }
+      unexpected.push(req.method());await route.abort();return;
+    }
+    if(url.startsWith(base))return route.continue();
+    if(url.startsWith(remote)){
+      const rel=decodeURIComponent(new URL(url).pathname.slice(new URL(remote).pathname.length));
+      const p=path.resolve(root,rel);
+      if(p.startsWith(root+path.sep)&&fs.existsSync(p)&&fs.statSync(p).isFile()){
+        const types={'.js':'application/javascript','.json':'application/json','.css':'text/css','.jpg':'image/jpeg','.png':'image/png','.html':'text/html'};
+        return route.fulfill({path:p,contentType:types[path.extname(p)]||'application/octet-stream',headers:{'access-control-allow-origin':'*'}});
+      }
+    }
+    // Ignore telemetria, CDNs, fontes e outros serviços externos durante os testes.
+    return route.fulfill({status:200,body:'',contentType:req.resourceType()==='script'?'application/javascript':'text/plain'});
+  });
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelectorAll('#screeningCanonicalGrid a').length===15);
+  assert.equal(await page.locator('#otherResourcesGrid a').count(),3);
+  assert.equal(await page.locator('#obsForm button').innerText().then(s=>s.includes('Abrir mensagem')),true);
+  reports.push('home: catálogo 15+3 e comunicação explícita');
+  await page.goto(base+'painel-rastreios/',{waitUntil:'domcontentloaded'});
+  await page.waitForSelector('.card');
+  assert.equal(await page.locator('.card').count(),15);
+  await page.locator('#search').fill('autoestima');
+  assert.equal(await page.locator('.card').count(),1);
+  reports.push('painel: pesquisa e catálogo');
+  await page.goto(base+'anamnese.html',{waitUntil:'domcontentloaded'});
+  assert.equal(await page.locator('#officialFormFallback').isVisible(),true);
+  reports.push('anamnese: contingência oficial');
+  await page.goto(base+'monitoramento.html?instrument=controle',{waitUntil:'domcontentloaded'});
+  assert.equal(await page.locator('#clinical-form').getAttribute('target'),'_self');
+  reports.push('cadastro: confirmação oficial preservada');
+  await page.goto(base+'monitoramento.html?instrument=__proto__',{waitUntil:'domcontentloaded'});
+  assert.match(await page.locator('#instrument-root').innerText(),/Questionário não encontrado/);
+  reports.push('rota inválida: recusada');
+  for(const [id,count] of Object.entries({humor:21,ansiedade:14,autoestima:10})){
+    await page.goto(base+'monitoramento.html?instrument='+id,{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.RM_SCREENING_TRANSPORT_READY===true&&!!document.querySelector('.rm-identity [data-rm=name]'),{},{timeout:20000});
+    await page.locator('.rm-identity [data-rm=name]').fill('TESTE SINTETICO');
+    await page.waitForFunction(()=>window.RMScreeningUI?.canSubmit?.()===true);
+    const fields=page.locator('#clinical-form fieldset.field-card');
+    assert.equal(await fields.count(),count);
+    for(let i=0;i<count;i++)await fields.nth(i).locator('input[type=radio]').first().evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});
+    assert.equal(await page.locator('#clinical-form input[type=email],#clinical-form input[type=tel]').count(),0,id+': metadados legados não devem bloquear coleta');
+    const invalid=await page.locator('#clinical-form').evaluate(el=>Array.from(el.querySelectorAll(':invalid')).filter(x=>x.matches('input,select,textarea')).map(x=>({type:x.type,name:x.name,hidden:x.hidden})));assert.deepEqual(invalid,[],id+': controles inválidos');
+    assert.equal(await page.locator('#clinical-form').evaluate(el=>el.checkValidity()),true);
+    const before=posts.length;
+    await page.locator('#clinical-form').evaluate(el=>{el.requestSubmit();el.requestSubmit();});
+    await page.waitForSelector('.rm-completion:not([hidden])',{timeout:15000});
+    assert.equal(posts.length,before+1);
+    assert.equal(posts.at(-1).id,id);assert.equal(posts.at(-1).count,count);
+    assert.equal(await page.locator('#clinical-form').isVisible(),false);
+    console.log('BROWSER_SCENARIO_PASS '+id);
+    reports.push(id+': '+count+' respostas, POST único e confirmação simulada');
+  }
+  assert.deepEqual(unexpected,[]);
+  assert.deepEqual(errors,[]);
+  console.log('ENGINEERING_BROWSER_E2E '+JSON.stringify({passed:reports,syntheticPosts:posts.length,externalWrites:0}));
+}finally{await browser.close()}

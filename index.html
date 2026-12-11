@@ -1050,7 +1050,7 @@
         <!-- Rastreios e recursos clínicos -->
         <section class="section-shell content" id="forms" aria-labelledby="sec-formularios">
             <h2 id="sec-formularios" class="section-title">Rastreios e monitoramentos clínicos</h2>
-            <p class="content-description">Esta área reúne os <strong>15 instrumentos clínicos canônicos</strong> utilizados no acompanhamento. Cada opção abre sua página própria; os dados são processados para análise clínica do psicólogo responsável.</p>
+            <p class="content-description">Esta área reúne os <strong>15 instrumentos clínicos canônicos</strong> utilizados no acompanhamento. Cada opção abre sua página própria. O preenchimento e o encaminhamento de respostas dependem da liberação de cada instrumento e da orientação do psicólogo responsável.</p>
             <p class="catalog-meta"><strong id="screeningCount">15</strong> rastreios e monitoramentos · catálogo único da Jornada Terapêutica</p>
             <div class="form-links" id="screeningCanonicalGrid" aria-label="15 rastreios e monitoramentos clínicos"></div>
             <div class="resources-subsection" aria-labelledby="sec-outros-recursos">
@@ -1065,16 +1065,17 @@
         <section class="section-shell section-shell--narrow observations container--narrow" id="observacoes" aria-labelledby="sec-observacoes">
             <h2 id="sec-observacoes" class="section-title">Envie observações antes da sessão</h2>
             <p>
-                Se desejar, você pode escrever um breve resumo sobre como tem se sentido, principais queixas ou pontos que não quer esquecer de falar. Ao enviar, o texto será encaminhado diretamente para o WhatsApp profissional.
+                Se desejar, você pode escrever um breve resumo sobre como tem se sentido, principais queixas ou pontos que não quer esquecer de falar. O botão abre uma mensagem no WhatsApp profissional; o envio só ocorre após sua confirmação no próprio aplicativo. Evite incluir informações sensíveis desnecessárias.
             </p>
             <form class="obs-form" id="obsForm">
                 <label class="sr-only" for="observacoesText">Campo para escrever suas observações</label>
                 <textarea id="observacoesText" placeholder="Ex.: como você tem se sentido, situações gatilho recentes, dúvidas sobre o processo terapêutico..." required></textarea>
                 <button type="submit">
-                    <span>Enviar observações pelo WhatsApp</span>
+                    <span>Abrir mensagem no WhatsApp</span>
                     <i class="fab fa-whatsapp" aria-hidden="true"></i>
                 </button>
             </form>
+            <p id="obsStatus" class="obs-note" role="status" aria-live="polite"></p>
             <p class="obs-note">
                 Este canal não substitui atendimento de urgência, avaliação médica ou suporte em crise aguda. Em situações de risco, procure imediatamente os serviços de emergência da sua região.
             </p>
@@ -1132,13 +1133,15 @@
         // Helpers antifrágeis
         // =========================
         const safeOpen = (url) => {
-            // Tolerância a falhas: se popup bloquear, degradar para navegação normal
-            try {
-                const w = window.open(url, "_blank", "noopener,noreferrer");
-                if (!w) window.location.href = url;
-            } catch {
-                window.location.href = url;
-            }
+            // noopener pode retornar null mesmo quando a nova aba abriu.
+            // Um link nativo evita disparar uma segunda navegação e mantém o texto na página.
+            const link = document.createElement("a");
+            link.href = url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
         };
 
         const qs = (sel, root = document) => root.querySelector(sel);
@@ -1214,7 +1217,8 @@
 
                     const url = `https://api.whatsapp.com/send?phone=5535984640729&text=${encodeURIComponent(text)}`;
                     safeOpen(url);
-                    textarea.value = "";
+                    const status = qs("#obsStatus");
+                    if (status) status.textContent = "Confira a mensagem no WhatsApp e confirme o envio. Seu texto foi mantido nesta página.";
                 });
             }
 

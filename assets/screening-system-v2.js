@@ -20,7 +20,7 @@ let identityState={};
 let identityObserver=null;
 const originalOpen=window.open.bind(window);
 window.open=function(url,...args){if(WHATS.test(String(url||''))){console.warn('Canal WhatsApp desabilitado para rastreios clínicos.');return null}return originalOpen(url,...args)};
-function idFromLocation(){const seg=location.pathname.split('/').filter(Boolean)[0]||'';if(seg==='Inicio-de-Jornada-Terapeutica')return new URLSearchParams(location.search).get('instrument')||'';return REPOS[seg]||''}
+function idFromLocation(){const seg=location.pathname.split('/').filter(Boolean)[0]||'';if(seg==='Inicio-de-Jornada-Terapeutica'){const id=new URLSearchParams(location.search).get('instrument')||'';return ['humor','ansiedade','autoestima'].includes(id)?id:''}return Object.hasOwn(REPOS,seg)?REPOS[seg]:''}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function today(){const d=new Date();const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,10)}
 function removeSplash(){document.querySelectorAll('#splash,.splash,[class*="splash-screen" i],[id*="splash-screen" i]').forEach(n=>n.remove());document.querySelectorAll('#mainContent,main,.container').forEach(n=>{n.classList.add('show');n.hidden=false})}
@@ -58,7 +58,7 @@ function legacyIdentityKind(el){
   return '';
 }
 function legacyFieldBox(source){return source?.closest('.field,.form-group,.input-group,.input-field,.form-field,.patient-info>*,.idgrid>*,.form-row>*,.identity-grid>*,label')||source||null}
-function hideDuplicateSource(source){if(!source||source.closest('.rm-identity'))return;const box=legacyFieldBox(source);if(box){box.dataset.rmLegacyIdentity='hidden';box.hidden=true;box.style.setProperty('display','none','important');box.setAttribute('aria-hidden','true')}}
+function hideDuplicateSource(source){if(!source||source.closest('.rm-identity'))return;const box=adapter?.identityProfile==='monitoring_longitudinal'?(source.closest('.field-card')||legacyFieldBox(source)):legacyFieldBox(source);if(box){box.dataset.rmLegacyIdentity='hidden';box.hidden=true;box.style.setProperty('display','none','important');box.setAttribute('aria-hidden','true')}}
 function ageFromBirth(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||'')))return '';const b=new Date(value+'T12:00:00');if(Number.isNaN(b.getTime()))return '';const now=new Date();let age=now.getFullYear()-b.getFullYear();const m=now.getMonth()-b.getMonth();if(m<0||(m===0&&now.getDate()<b.getDate()))age--;return age>=0&&age<130?String(age):''}
 function cleanupLegacyIdentity(birthValue=''){
   const target=document;
@@ -115,9 +115,9 @@ function blockUnvalidatedActions(){
   document.addEventListener('submit',e=>{if(submissionReady())return;e.preventDefault();e.stopImmediatePropagation();showHold()},true);
   document.addEventListener('click',e=>{const btn=e.target.closest('button,a,input[type="button"],input[type="submit"]');if(!btn)return;const type=String(btn.getAttribute('type')||'').toLowerCase();const text=[btn.textContent,btn.value,btn.id,btn.className].join(' ');if((type==='submit'||BLOCK_ACTION.test(text))&&!submissionReady()){e.preventDefault();e.stopImmediatePropagation();showHold()}},true);
 }
-function completion(){let box=document.querySelector('.rm-completion');if(!box){box=document.createElement('section');box.className='rm-completion';box.hidden=true;box.setAttribute('role','status');box.setAttribute('aria-live','polite');box.innerHTML='<h2>Rastreio concluído com sucesso.</h2><p>Suas respostas foram registradas e encaminhadas para análise clínica do psicólogo responsável.</p>';document.body.appendChild(box)}return box}
-function confirmDelivery(detail={}){if(!submissionReady())return;const box=completion();box.hidden=false;const target=resolveTarget();if(adapter?.mode==='form'&&target)target.hidden=true;hideLegacyResults();box.scrollIntoView({behavior:'smooth',block:'start'});window.dispatchEvent(new CustomEvent('rm:screening-completed',{detail:{instrumentId,...detail}}))}
-function installApi(){window.RMScreeningUI={confirmDelivery,getIdentity:()=>({...identityState}),instrumentId,version:VERSION}}
+function completion(){let box=document.querySelector('.rm-completion');if(!box){box=document.createElement('section');box.className='rm-completion';box.hidden=true;box.setAttribute('role','status');box.setAttribute('aria-live','polite');box.innerHTML='<h2>Rastreio concluído com sucesso.</h2><p>Suas respostas foram registradas para análise clínica do psicólogo responsável.</p>';document.body.appendChild(box)}return box}
+function confirmDelivery(detail={}){if(!submissionReady())return;const box=completion();box.hidden=false;const target=resolveTarget();if(adapter?.mode==='form'&&target){target.hidden=true;target.inert=true;target.style.setProperty('display','none','important');target.setAttribute('aria-hidden','true')}hideLegacyResults();box.scrollIntoView({behavior:'smooth',block:'start'});window.dispatchEvent(new CustomEvent('rm:screening-completed',{detail:{instrumentId,...detail}}))}
+function installApi(){window.RMScreeningUI={confirmDelivery,getIdentity:()=>({...identityState}),canSubmit:()=>submissionReady()&&Boolean(document.querySelector('.rm-identity'))&&Boolean(identityState.name)&&window.RM_SCREENING_TRANSPORT_READY===true,instrumentId,version:VERSION}}
 function drainPending(){const q=Array.isArray(window.__RM_PENDING_DELIVERY)?window.__RM_PENDING_DELIVERY.splice(0):[];q.forEach(detail=>confirmDelivery(detail||{}))}
 async function init(){
   instrumentId=idFromLocation();if(!instrumentId)return;

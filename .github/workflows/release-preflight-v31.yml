@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - rastreios-hub-rc-20260907
+      - main
     paths:
       - 'apps-script/**'
       - 'assets/**'
@@ -16,6 +17,9 @@ on:
   pull_request:
     branches:
       - main
+
+permissions:
+  contents: read
 
 jobs:
   preflight:
@@ -45,6 +49,7 @@ jobs:
           if(/docs\.google\.com\/forms/i.test(journey)||/<iframe[^>]+forms\.google/i.test(journey))throw new Error('native Forms exposed in Journey');
           console.log('CANONICAL_15_SURFACES_PASS');
           NODE
+      - run: node --test tests/transport-guard-runtime.test.mjs tests/monitoring-hotfix-v381.test.mjs
       - run: node tests/ordered-transport-v31.test.mjs
       - run: node tests/screening-bridge-v3-static.test.mjs
       - run: node tests/screening-postprocessing-v3-static.test.mjs
