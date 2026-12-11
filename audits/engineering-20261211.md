@@ -17,3 +17,9 @@ A deduplicação do backend depende do CacheService (não é garantia transacion
 - Interface de observações agora informa que abrir WhatsApp não é confirmar envio; preserva o texto e evita navegação dupla por `window.open` com `noopener`.
 - Parâmetro de instrumento desconhecido não acessa propriedades herdadas do objeto de schemas.
 - Novo pipeline de smoke/E2E local e Lighthouse comparativo, sem dependências de produção. Verificar resultados no GitHub Actions antes de promover.
+
+## Terceira onda — defeito confirmado no E2E
+
+- A coleta ordenada de humor/ansiedade/autoestima prevê somente nome e vetor clínico. A UI ainda renderizava metadados legados (e-mail, telefone e datas) e os campos obrigatórios bloqueavam a submissão. A causa foi confirmada no teste real de navegador; a interface passa a renderizar apenas nome e itens clínicos para essas três rotas, sem mudar os schemas, payload, código de pontuação ou fluxo de cadastro.
+- Hash BDI-II: o bloco clínico da candidata é idêntico ao de main antes da intervenção. A comparação dos commits `3ccf5ef4` → `0c560a58` → `2c913f90` → `da9a131a` encontrou exatamente duas mudanças históricas: título e correção de pronome numa opção de segurança. O fixture anterior não foi atualizado nesses commits. Reconciliado com o hash atual comprovado pelo CI; nenhuma questão alterada nesta auditoria. A validação psicométrica independente permanece fora do escopo da reconciliação.
+- Rotas inválidas não inicializam a camada clínica e o nome legado oculto não deixa um rótulo duplicado. Os resultados do Lighthouse anterior (uma rodada local) foram 86/100 para performance na baseline e 84/100 na candidata; acessibilidade 100/100, boas práticas 96/100, SEO 63/100 em ambas. Não há ganho de velocidade demonstrado nessa medição; CLS caiu de 0,00635 para 0,00227, ambos baixos.

@@ -63,6 +63,8 @@ try {
     const fields=page.locator('#clinical-form fieldset.field-card');
     assert.equal(await fields.count(),count);
     for(let i=0;i<count;i++)await fields.nth(i).locator('input[type=radio]').first().evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});
+    assert.equal(await page.locator('#clinical-form input[type=email],#clinical-form input[type=tel]').count(),0,id+': metadados legados não devem bloquear coleta');
+    const invalid=await page.locator('#clinical-form').evaluate(el=>Array.from(el.querySelectorAll(':invalid')).filter(x=>x.matches('input,select,textarea')).map(x=>({type:x.type,name:x.name,hidden:x.hidden})));assert.deepEqual(invalid,[],id+': controles inválidos');
     assert.equal(await page.locator('#clinical-form').evaluate(el=>el.checkValidity()),true);
     const before=posts.length;
     await page.locator('#clinical-form').evaluate(el=>{el.requestSubmit();el.requestSubmit();});
@@ -70,6 +72,7 @@ try {
     assert.equal(posts.length,before+1);
     assert.equal(posts.at(-1).id,id);assert.equal(posts.at(-1).count,count);
     assert.equal(await page.locator('#clinical-form').isVisible(),false);
+    console.log('BROWSER_SCENARIO_PASS '+id);
     reports.push(id+': '+count+' respostas, POST único e confirmação simulada');
   }
   assert.deepEqual(unexpected,[]);
