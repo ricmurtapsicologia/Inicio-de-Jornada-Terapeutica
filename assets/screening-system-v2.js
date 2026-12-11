@@ -117,7 +117,7 @@ function blockUnvalidatedActions(){
 }
 function completion(){let box=document.querySelector('.rm-completion');if(!box){box=document.createElement('section');box.className='rm-completion';box.hidden=true;box.setAttribute('role','status');box.setAttribute('aria-live','polite');box.innerHTML='<h2>Rastreio concluído com sucesso.</h2><p>Suas respostas foram registradas e encaminhadas para análise clínica do psicólogo responsável.</p>';document.body.appendChild(box)}return box}
 function confirmDelivery(detail={}){if(!submissionReady())return;const box=completion();box.hidden=false;const target=resolveTarget();if(adapter?.mode==='form'&&target)target.hidden=true;hideLegacyResults();box.scrollIntoView({behavior:'smooth',block:'start'});window.dispatchEvent(new CustomEvent('rm:screening-completed',{detail:{instrumentId,...detail}}))}
-function installApi(){window.RMScreeningUI={confirmDelivery,getIdentity:()=>({...identityState}),instrumentId,version:VERSION}}
+function installApi(){window.RMScreeningUI={confirmDelivery,getIdentity:()=>({...identityState}),canSubmit:()=>submissionReady()&&Boolean(document.querySelector('.rm-identity'))&&Boolean(identityState.name)&&window.RM_SCREENING_TRANSPORT_READY===true,instrumentId,version:VERSION}}
 function drainPending(){const q=Array.isArray(window.__RM_PENDING_DELIVERY)?window.__RM_PENDING_DELIVERY.splice(0):[];q.forEach(detail=>confirmDelivery(detail||{}))}
 async function init(){
   instrumentId=idFromLocation();if(!instrumentId)return;

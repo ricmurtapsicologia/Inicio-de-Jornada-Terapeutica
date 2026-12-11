@@ -9,6 +9,7 @@ const REPOS={
 const MONITOR_COUNTS={humor:21,ansiedade:14,autoestima:10};
 const startedAt=Date.now();
 let pendingId='',pendingButton=null,pendingTimer=null,transportConfig=null,specCache={};
+let retryEnvelope=null, completed=false;
 
 function instrumentId(){
   const seg=location.pathname.split('/').filter(Boolean)[0]||'';
@@ -56,7 +57,7 @@ function valueForCard(card){
   const checked=[...card.querySelectorAll('input[type="radio"]:checked,input[type="checkbox"]:checked')];
   if(checked.length>1)return checked.map(el=>el.value);
   if(checked.length===1)return checked[0].value;
-  const control=card.querySelector('input:not([type="hidden"]),select,textarea');
+  const control=card.querySelector('input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]),select,textarea');
   return control?control.value:'';
 }
 function collectResponses(form,spec){
@@ -83,25 +84,36 @@ function ensureSink(){
   return sink;
 }
 function postOrdered(form,id,responses){
-  pendingId=uuid();
+  if(pendingId||completed)return;
   pendingButton=form.querySelector('button[type="submit"],input[type="submit"]');
-  setBusy(pendingButton,true);
   const rawIdentity=window.RMScreeningUI?.getIdentity?.()||{};
   const identity={
     name:String(rawIdentity.name||'').trim(),
     birthDate:String(rawIdentity.birthDate||'').trim(),
     applicationDate:String(rawIdentity.applicationDate||today()).trim()
   };
+  if(!identity.name||(!Object.hasOwn(MONITOR_COUNTS,id)&&!identity.birthDate)){
+    showError(form,'Complete os dados de identificação antes de enviar.');return;
+  }
+  const snapshot=JSON.stringify({identity,responses});
+  if(retryEnvelope&&(retryEnvelope.snapshot!==snapshot||Date.now()-retryEnvelope.createdAt>300000)){
+    showError(form,'O registro anterior ainda não foi confirmado. Antes de iniciar outro envio, confirme a situação com o profissional responsável.');return;
+  }
+  if(!retryEnvelope)retryEnvelope={id:uuid(),snapshot,createdAt:Date.now()};
+  pendingId=retryEnvelope.id;
+  setBusy(pendingButton,true);
+  form.querySelector('.rm-v3-submit-error')?.remove();
   const payload={version:VERSION,instrumentId:id,submissionId:pendingId,startedAt,submittedAt:Date.now(),identity,responses};
   const sink=ensureSink();
   const transport=document.createElement('form');
   transport.method='post';transport.action=transportConfig.bridgeUrl;transport.target=sink.name;transport.hidden=true;
   const input=document.createElement('input');input.type='hidden';input.name='payload';input.value=JSON.stringify(payload);transport.appendChild(input);
-  document.body.appendChild(transport);transport.submit();transport.remove();
+  document.body.appendChild(transport);
+  try{transport.submit();}catch(error){pendingId='';setBusy(pendingButton,false);showError(form,'Não foi possível iniciar o envio. Tente novamente com as mesmas respostas.');return;}finally{transport.remove();}
   clearTimeout(pendingTimer);
   pendingTimer=setTimeout(()=>{
     if(!pendingId)return;
-    pendingId='';setBusy(pendingButton,false);showError(form,'O envio não pôde ser confirmado. Verifique sua conexão e tente novamente.');
+    pendingId='';setBusy(pendingButton,false);showError(form,'O envio não pôde ser confirmado. Verifique sua conexão e tente novamente sem alterar as respostas.');
   },25000);
 }
 
@@ -110,16 +122,17 @@ window.addEventListener('message',event=>{
   const sink=document.getElementById('rm-screening-v3-sink');
   if(!sink||event.source!==sink.contentWindow)return;
   if(!data||data.type!=='RM_SCREENING_SUBMIT_RESULT'||!pendingId||data.submissionId!==pendingId)return;
-  clearTimeout(pendingTimer);
   const id=instrumentId();
+  if(data.instrumentId&&data.instrumentId!==id)return;
+  clearTimeout(pendingTimer);
   const spec=specCache[id];
   const form=spec?document.querySelector(spec.formSelector):null;
   if(data.ok===true){
-    const confirmed=pendingId;pendingId='';
+    const confirmed=pendingId;pendingId='';retryEnvelope=null;completed=true;
     window.RMScreeningUI?.confirmDelivery?.({instrumentId:id,submissionId:confirmed,receipt:'apps_script_ordered_v31',processing:data.processing||'complete'});
     return;
   }
-  pendingId='';setBusy(pendingButton,false);if(form)showError(form,data.message||'Não foi possível confirmar o registro. Tente novamente.');
+  pendingId='';setBusy(pendingButton,false);if(form)showError(form,'Não foi possível confirmar o registro. Tente novamente sem alterar as respostas.');
 });
 
 Promise.all([
@@ -133,8 +146,10 @@ Promise.all([
   if(!form)return;
   document.addEventListener('submit',event=>{
     if(event.target!==form)return;
-    if(!form.checkValidity())return;
     event.preventDefault();event.stopImmediatePropagation();
+    if(pendingId||completed)return;
+    if(window.RMScreeningUI?.canSubmit?.()!==true){showError(form,'O envio deste instrumento não está liberado ou ainda está sendo preparado.');return;}
+    if(!form.checkValidity()){form.reportValidity();return;}
     try{
       const responses=collectResponses(form,loaded.spec);
       if(responses.length!==loaded.spec.expectedCount||responses.some(blank))throw new Error('RESPONSE_COLLECTION_INVALID');
