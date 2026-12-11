@@ -8,13 +8,13 @@ const REPOS={
 };
 const MONITOR_COUNTS={humor:21,ansiedade:14,autoestima:10};
 const startedAt=Date.now();
-let pendingId='',pendingButton=null,pendingTimer=null,transportConfig=null,specCache={};
+let pendingId='',pendingButton=null,pendingTimer=null,transportConfig=null,specCache=Object.create(null);
 let retryEnvelope=null, completed=false;
 
 function instrumentId(){
   const seg=location.pathname.split('/').filter(Boolean)[0]||'';
-  if(seg==='Inicio-de-Jornada-Terapeutica') return new URLSearchParams(location.search).get('instrument')||'';
-  return REPOS[seg]||'';
+  if(seg==='Inicio-de-Jornada-Terapeutica') {const id=new URLSearchParams(location.search).get('instrument')||'';return Object.hasOwn(MONITOR_COUNTS,id)||Object.values(REPOS).includes(id)?id:'';}
+  return Object.hasOwn(REPOS,seg)?REPOS[seg]:'';
 }
 function today(){const d=new Date();const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,10);}
 function uuid(){return globalThis.crypto?.randomUUID?globalThis.crypto.randomUUID():'rm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);}

@@ -1,0 +1,59 @@
+name: Engineering browser quality
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'monitoramento.html'
+      - 'anamnese.html'
+      - 'assets/**'
+      - 'painel-rastreios/**'
+      - 'tests/engineering-browser-e2e.mjs'
+      - '.github/workflows/engineering-browser-quality.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated QA tooling
+        run: npm install --no-save --no-package-lock playwright@1.57.0 lighthouse@12.8.2
+      - name: Serve candidate and baseline
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/journey-site"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/journey-site/Inicio-de-Jornada-Terapeutica"
+          git worktree add --detach "$RUNNER_TEMP/journey-site/baseline" da9a131afc750d2935f77b65f01f1147e83a2168 || {
+            git fetch --no-tags origin da9a131afc750d2935f77b65f01f1147e83a2168
+            git worktree add --detach "$RUNNER_TEMP/journey-site/baseline" da9a131afc750d2935f77b65f01f1147e83a2168
+          }
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory "$RUNNER_TEMP/journey-site" >/tmp/journey-http.log 2>&1 &
+          sleep 1
+          curl --fail --silent http://127.0.0.1:8766/Inicio-de-Jornada-Terapeutica/ >/dev/null
+      - name: Smoke and isolated browser E2E
+        run: node tests/engineering-browser-e2e.mjs
+      - name: Lighthouse comparative mobile lab audit (no submission)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pair in "baseline:baseline" "candidate:Inicio-de-Jornada-Terapeutica"; do
+            name="${pair%%:*}"; route="${pair#*:}"
+            npx --no-install lighthouse "http://127.0.0.1:8766/$route/" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --only-categories=performance,accessibility,best-practices,seo --blocked-url-patterns='*ric-analytics.js*' --output=json --output-path="/tmp/lh-$name.json"
+          done
+          node - <<'NODE'
+          const fs=require('fs');
+          for(const name of ['baseline','candidate']){
+            const r=JSON.parse(fs.readFileSync('/tmp/lh-'+name+'.json','utf8'));
+            if(r.runtimeError)throw Error(r.runtimeError.code);
+            console.log('LIGHTHOUSE '+name+' '+JSON.stringify({scores:Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score])),lcp:r.audits['largest-contentful-paint']?.numericValue,tbt:r.audits['total-blocking-time']?.numericValue,cls:r.audits['cumulative-layout-shift']?.numericValue}));
+          }
+          NODE

@@ -93,7 +93,7 @@ const schemas={
 };
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slug=value=>String(value).replace(/[^a-zA-Z0-9_-]/g,'');
-const params=new URLSearchParams(location.search);const key=params.get('instrument')||'';const schema=schemas[key];const root=document.getElementById('instrument-root');const sink=document.querySelector('.collection-sink');const verifiedTransportRequired=['humor','ansiedade','autoestima'].includes(key);let submitted=false;
+const params=new URLSearchParams(location.search);const key=params.get('instrument')||'';const schema=Object.hasOwn(schemas,key)?schemas[key]:null;const root=document.getElementById('instrument-root');const sink=document.querySelector('.collection-sink');const verifiedTransportRequired=['humor','ansiedade','autoestima'].includes(key);let submitted=false;
 function choiceValue(v){return typeof v==='object'?String(v.value):String(v)}function choiceLabel(v){return typeof v==='object'?String(v.label):String(v)}
 function renderField(field,index){const id=`f-${slug(field.entry)}`;const req=field.required?'<span class="required-mark" aria-hidden="true">*</span>':'';const required=field.required?' required':'';const name=`entry.${field.entry}`;
   if(field.choices?.length){if(field.render==='select')return `<div class="field-card"><label for="${id}"><strong>${esc(field.title)}</strong>${req}</label><select class="select-control" id="${id}" name="${name}"${required}><option value="">Selecione…</option>${field.choices.map(v=>`<option value="${esc(choiceValue(v))}">${esc(choiceLabel(v))}</option>`).join('')}</select></div>`;

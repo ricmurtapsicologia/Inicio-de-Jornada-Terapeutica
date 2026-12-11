@@ -7,7 +7,7 @@ async function harness({allowed=true,answer='0',name='TESTE SINTETICO',id='ansie
   const posts=[],listeners={},timers=new Map();let serial=0,seq=0,confirmed=0,err='',sink;
   let selected=answer,permitted=allowed;
   const button={disabled:false,setAttribute(){},removeAttribute(){}};
-  const card={querySelectorAll(){return selected===null?[]:[{value:selected}]},querySelector(){return null}};
+  const card={querySelectorAll(){return selected===null?[]:[{value:selected}]},querySelector(selector){return selector.includes(':not([type="radio"])')?null:{type:'radio',value:'0'}}};
   const form={checkValidity:()=>true,reportValidity(){},querySelectorAll:()=>Array.from({length:14},()=>card),querySelector(q){if(q.startsWith('button'))return button;if(q==='.rm-v3-submit-error')return {set textContent(v){err=v},remove(){err=''}};return null}};
   const win={RMScreeningUI:{canSubmit:()=>permitted,getIdentity:()=>({name}),confirmDelivery(){confirmed++}},addEventListener(n,f){listeners[n]=f},dispatchEvent(){}};
   const document={querySelector:()=>form,getElementById:()=>sink,addEventListener(n,f){listeners[n]=f},body:{appendChild(el){if(el.tag==='iframe')sink=el}},createElement(tag){return {tag,contentWindow:{},appendChild(el){this.input=el},submit(){posts.push(JSON.parse(this.input.value))},remove(){},setAttribute(){}}}};
