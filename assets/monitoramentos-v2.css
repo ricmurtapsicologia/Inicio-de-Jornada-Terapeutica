@@ -15,3 +15,6 @@
 @media(max-width:430px){.instrument-hero{padding:20px}.instrument-hero h1{font-size:1.65rem}.progress-meta{font-size:.76rem}.field-card legend{font-size:.95rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.progress-bar{transition:none}}
 @media print{.clinical-brand,.progress-wrap,.form-footer{display:none}.instrument-hero,.questionnaire{box-shadow:none}.field-card{break-inside:avoid}}
+
+/* O atributo semântico hidden deve prevalecer sobre display:grid do formulário. */
+.questionnaire[hidden],.rm-completion[hidden]{display:none!important}

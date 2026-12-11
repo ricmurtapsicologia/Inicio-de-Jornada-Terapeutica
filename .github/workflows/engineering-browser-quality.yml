@@ -57,3 +57,16 @@ jobs:
             console.log('LIGHTHOUSE '+name+' '+JSON.stringify({scores:Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score])),lcp:r.audits['largest-contentful-paint']?.numericValue,tbt:r.audits['total-blocking-time']?.numericValue,cls:r.audits['cumulative-layout-shift']?.numericValue}));
           }
           NODE
+
+      - name: Production smoke after Pages publication (read-only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node tests/engineering-live-smoke.mjs
+      - name: Lighthouse production (no submission)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          npx --no-install lighthouse 'https://ricmurtapsicologia.github.io/Inicio-de-Jornada-Terapeutica/' --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --only-categories=performance,accessibility,best-practices,seo --blocked-url-patterns='*ric-analytics.js*' --output=json --output-path=/tmp/lh-production.json
+          node - <<'NODE'
+          const r=require('/tmp/lh-production.json');if(r.runtimeError)throw Error(r.runtimeError.code);
+          console.log('LIGHTHOUSE production '+JSON.stringify({scores:Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score])),lcp:r.audits['largest-contentful-paint']?.numericValue,tbt:r.audits['total-blocking-time']?.numericValue,cls:r.audits['cumulative-layout-shift']?.numericValue}));
+          NODE
