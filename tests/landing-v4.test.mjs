@@ -12,11 +12,15 @@ assert.ok(forms.includes('./anamnese.html')&&forms.includes('./monitoramento.htm
 assert.doesNotMatch(h,/<script\b|screeningCanonicalGrid|obsForm|id="splash"|screening-catalog-v3\.js|docs\.google\.com\/forms/i);
 assert.match(h,/id="primary-cta"[^>]*href="https:\/\/api\.whatsapp\.com\/send\?phone=5535984640729/);
 assert.match(h,/phone=5535984647323/);
-assert.match(h,/id="privacidade"/);
+assert.doesNotMatch(h,/id="privacidade"|href="#privacidade"/);
+assert.match(h,/href="\.\/privacidade\.html"/);
+const privacy=fs.readFileSync('privacidade.html','utf8');
+assert.match(privacy,/name="robots" content="noindex, nofollow, noimageindex"/);
+assert.match(privacy,/Informações antes de enviar dados/);
 assert.match(h,/name="robots" content="noindex, nofollow, noimageindex"/);
 for(const p of ['anamnese.html','monitoramento.html','painel-rastreios/index.html']) assert.match(fs.readFileSync(p,'utf8'),/name="robots" content="noindex/);
 assert.match(h,/Guia-de-Apoio-a-Saude-Mental/);
-assert.match(h,/name="journey-release" content="4\.1\.0"/);
+assert.match(h,/name="journey-release" content="4\.1\.1"/);
 assert.match(h,/text-align:justify;text-justify:inter-word;hyphens:auto/);
 assert.match(h,/\.service:nth-child\(n\+4\)\{grid-column:span 3\}/);
 assert.equal((h.match(/<img\b/g)||[]).length,6);

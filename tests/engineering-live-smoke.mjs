@@ -30,6 +30,11 @@ try{
   assert.equal(await p.locator('.bio-copy p').nth(2).evaluate(el=>getComputedStyle(el).textAlign),'justify');
   await p.setViewportSize({width:390,height:844});
   assert.equal(await p.locator('#patientForms a').count(),2);
+  assert.equal(await p.locator('#privacidade').count(),0);
+  assert.equal(await p.locator('#forms a[href="./privacidade.html"]').count(),1);
+  const notice=await c.request.get(base+'privacidade.html');
+  assert.equal(notice.status(),200);
+  assert.match(await notice.text(),/Informações antes de enviar dados/);
   assert.equal(await p.locator('.service').count(),5);
   assert.equal(await p.locator('#splash,#obsForm,#screeningCanonicalGrid').count(),0);
   assert.match(await p.locator('#primary-cta').getAttribute('href'),/^https:\/\/api\.whatsapp\.com\/send\?phone=5535984640729/);
