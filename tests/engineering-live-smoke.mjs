@@ -5,12 +5,14 @@ import {chromium} from 'playwright';
 const base='https://ricmurtapsicologia.github.io/Inicio-de-Jornada-Terapeutica/';
 const html=fs.readFileSync('monitoramento.html','utf8');
 const marker=html.match(/screening-uniformity-v1\.js\?v=([^"' ]+)/)?.[1];
-assert.ok(marker);
+const release=fs.readFileSync('index.html','utf8').match(/name="journey-release" content="([^"]+)"/)?.[1];
+assert.ok(marker&&release);
 let published=false;
 for(let i=0;i<20;i++){
   try{
     const r=await fetch(base+'monitoramento.html?engineering_qa='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});
-    if(r.ok&&(await r.text()).includes(marker)){published=true;break}
+    const home=await fetch(base+'?engineering_qa='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(r.ok&&home.ok&&(await r.text()).includes(marker)&&(await home.text()).includes('name="journey-release" content="'+release+'"')){published=true;break}
   }catch{}
   await new Promise(resolve=>setTimeout(resolve,6000));
 }
@@ -22,6 +24,11 @@ try{
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
   const get=async route=>{const r=await p.goto(base+route,{waitUntil:'domcontentloaded',timeout:30000});assert.equal(r?.status(),200)};
   await get('');
+  assert.equal(await p.locator('meta[name="journey-release"]').getAttribute('content'),release);
+  assert.equal(await p.locator('.bio-copy p').nth(2).evaluate(el=>getComputedStyle(el).textAlign),'start');
+  await p.setViewportSize({width:1280,height:900});
+  assert.equal(await p.locator('.bio-copy p').nth(2).evaluate(el=>getComputedStyle(el).textAlign),'justify');
+  await p.setViewportSize({width:390,height:844});
   assert.equal(await p.locator('#patientForms a').count(),2);
   assert.equal(await p.locator('.service').count(),5);
   assert.equal(await p.locator('#splash,#obsForm,#screeningCanonicalGrid').count(),0);
@@ -38,5 +45,5 @@ try{
   }
   await get('monitoramento.html?instrument=__proto__');assert.match(await p.locator('#instrument-root').innerText(),/Questionário não encontrado/);
   assert.deepEqual(errors,[]);
-  console.log('PRODUCTION_SMOKE_PASS '+JSON.stringify({marker,routes:8,externalWrites:0}));
+  console.log('PRODUCTION_SMOKE_PASS '+JSON.stringify({marker,release,routes:8,externalWrites:0}));
 }finally{await browser.close()}
