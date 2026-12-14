@@ -21,8 +21,11 @@ try{
   await c.route('**/*',r=>{const q=r.request(),u=q.url();if(!['GET','HEAD'].includes(q.method()))return r.abort();if(u.includes('ric-analytics.js'))return r.fulfill({contentType:'application/javascript',body:''});return r.continue()});
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
   const get=async route=>{const r=await p.goto(base+route,{waitUntil:'domcontentloaded',timeout:30000});assert.equal(r?.status(),200)};
-  await get('');await p.waitForFunction(()=>document.querySelectorAll('#screeningCanonicalGrid a').length===15);
-  assert.equal(await p.locator('#otherResourcesGrid a').count(),3);
+  await get('');
+  assert.equal(await p.locator('#patientForms a').count(),2);
+  assert.equal(await p.locator('.service').count(),5);
+  assert.equal(await p.locator('#splash,#obsForm,#screeningCanonicalGrid').count(),0);
+  assert.match(await p.locator('#primary-cta').getAttribute('href'),/^https:\/\/api\.whatsapp\.com\/send\?phone=5535984640729/);
   await get('painel-rastreios/');await p.waitForSelector('.card');assert.equal(await p.locator('.card').count(),15);
   await get('anamnese.html');assert.equal(await p.locator('#officialFormFallback').isVisible(),true);
   await get('monitoramento.html?instrument=controle');assert.equal(await p.locator('#clinical-form').getAttribute('target'),'_self');

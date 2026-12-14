@@ -10,7 +10,8 @@ const css=fs.readFileSync('assets/monitoramentos-v2.css','utf8');
 assert.doesNotThrow(()=>new Function(js),'branded questionnaire runtime must be valid JavaScript');
 assert.doesNotMatch(index,/<iframe[^>]+docs\.google\.com\/forms/is,'Jornada must not render Google Forms iframes');
 assert.doesNotMatch(index,/docs\.google\.com\/forms/i,'Jornada index must not expose direct Forms URLs');
-assert.match(index,/screening-catalog-v3\.js/,'Jornada must consume the canonical screening catalog');
+assert.doesNotMatch(index,/screening-catalog-v3\.js/,'Landing must be decoupled from screening catalog');
+assert.match(index,/id="patientForms"/,'Landing must expose essential intake only');
 for(const instrument of ['controle','humor','ansiedade','autoestima']){
   assert.match(catalog,new RegExp(`monitoramento\\.html\\?instrument=${instrument}`),`${instrument} must resolve through the canonical catalog`);
   assert.match(js,new RegExp(`${instrument}:\\{`),`${instrument} schema missing from branded runtime`);
