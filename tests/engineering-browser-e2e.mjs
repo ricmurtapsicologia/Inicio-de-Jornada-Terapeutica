@@ -37,6 +37,8 @@ try {
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base,{waitUntil:'domcontentloaded'});
   assert.equal(await page.locator('#patientForms a').count(),2);
+  assert.equal(await page.locator('#privacidade').count(),0);
+  assert.equal(await page.locator('#forms a[href="./privacidade.html"]').count(),1);
   assert.equal(await page.locator('#patientForms a').nth(0).getAttribute('href'),'./anamnese.html');
   assert.equal(await page.locator('#patientForms a').nth(1).getAttribute('href'),'./monitoramento.html?instrument=controle');
   assert.equal(await page.locator('.service').count(),5);
