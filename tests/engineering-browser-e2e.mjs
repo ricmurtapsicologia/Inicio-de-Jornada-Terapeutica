@@ -47,9 +47,23 @@ try {
   await page.locator('.service summary').first().click();
   assert.equal(await page.locator('.service details').first().getAttribute('open'),'');
   reports.push('home: dois formulários, cinco serviços, CTA, sem splash e sem overflow');
-  await page.setViewportSize({width:1280,height:900});
-  assert.equal(await page.locator('body').evaluate(el=>el.scrollWidth<=innerWidth),true);
+  assert.equal(await page.locator('.bio-copy p').nth(2).evaluate(el=>getComputedStyle(el).textAlign),'start');
+  assert.equal(await page.locator('.service details p').first().evaluate(el=>getComputedStyle(el).textAlign),'start');
+  for(const width of [320,768,1024,1280]){
+    await page.setViewportSize({width,height:900});
+    assert.equal(await page.locator('body').evaluate(el=>el.scrollWidth<=innerWidth),true,'overflow at '+width);
+  }
+  assert.equal(await page.locator('.bio-copy p').nth(2).evaluate(el=>getComputedStyle(el).textAlign),'justify');
+  assert.equal(await page.locator('.approach p').first().evaluate(el=>getComputedStyle(el).textAlign),'justify');
+  assert.equal(await page.locator('.service details p').first().evaluate(el=>getComputedStyle(el).textAlign),'justify');
+  assert.equal(await page.locator('.service').nth(3).evaluate(el=>getComputedStyle(el).gridColumnStart),'span 3');
+  await page.locator('.service summary').first().click();
+  const rects=await page.locator('.service').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {top:r.top,width:r.width,bottom:r.bottom}}));
+  assert.ok(Math.abs(rects[0].top-rects[2].top)<1&&Math.abs(rects[3].top-rects[4].top)<1&&rects[3].top>rects[0].top);
+  assert.ok(Math.abs(rects[3].width-rects[4].width)<1);
+  assert.equal(await page.locator('.service img').count(),5);
   await page.setViewportSize({width:390,height:844});
+  reports.push('editorial v4.1: justificação desktop, alinhamento mobile, simetria 3+2 e 4 larguras sem overflow');
   await page.goto(base+'painel-rastreios/',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('.card');
   assert.equal(await page.locator('.card').count(),15);
