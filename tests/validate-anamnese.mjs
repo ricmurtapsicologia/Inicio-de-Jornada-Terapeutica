@@ -24,7 +24,7 @@ const expected=[
 
 if(expected.length!==38) throw new Error(`Esperadas 38 perguntas respondíveis; lista tem ${expected.length}`);
 for(const title of expected){if(!page.includes(title)) throw new Error(`Pergunta ausente: ${title}`)}
-if(!index.includes('screening-catalog-v3.js')) throw new Error('Jornada não carrega o catálogo canônico');
+if(!index.includes('href="./anamnese.html"')||index.includes('screening-catalog-v3.js')) throw new Error('Landing deve ligar diretamente à anamnese sem carregar catálogo clínico');
 if(!catalog.includes("id:'anamnese'")||!catalog.includes("url:'./anamnese.html'")) throw new Error('Recurso Anamnese não aponta para anamnese.html no catálogo canônico');
 if(index.includes('data-target="form-anamnese2"')) throw new Error('Botão antigo de Anamnese II ainda está ativo');
 if(index.includes('Ficha de Anamnese II')) throw new Error('Rótulo da anamnese antiga reapareceu no fluxo');
@@ -54,6 +54,6 @@ if(!bridge.includes("CacheService.getScriptCache()")) throw new Error('Idempotê
 if(config.includes('dispatchInternalConfirmation')||config.includes("mode: 'no-cors'")||config.includes('showConfirmed')) throw new Error('Confirmação artificial de anamnese não pode voltar');
 if(!page.includes('data.ok===true&&(!activeSubmissionId||data.submissionId!==activeSubmissionId)')) throw new Error('Sucesso exige recibo correlacionado ao envio');
 if(page.includes("const sandboxOrigin=event.origin==='null'")) throw new Error('Origem null irrestrita não é confiável');
-console.log('Anamnese gate: PASS — 38 perguntas, catálogo compartilhado, Forms oficial, endpoint /exec, reenvio idempotente, timeout progressivo e bridge consistente.');
+console.log('Anamnese gate: PASS — 38 perguntas, link direto e catálogo clínico preservado, Forms oficial, endpoint /exec, reenvio idempotente, timeout progressivo e bridge consistente.');
 if(!config.includes('ANAMNESE_BRIDGE_ENABLED = false')) throw new Error('Backend sem E2E não pode ser reabilitado automaticamente');
 if(!page.includes('id="officialFormFallback"') || !page.includes('1FAIpQLSdq_O3PzOusN_Kn-hQm6B-MV6958Ry7VgR-kOTv9PZyaja8xA')) throw new Error('Formulário oficial de contingência ausente');
