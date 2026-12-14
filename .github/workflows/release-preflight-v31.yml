@@ -43,8 +43,8 @@ jobs:
           for(const id of required)if(!c.items.some(x=>x.id===id))throw new Error('missing '+id);
           const journey=fs.readFileSync('index.html','utf8');
           const panel=fs.readFileSync('painel-rastreios/index.html','utf8');
-          if(!journey.includes('./assets/screening-catalog-v3.js')||!panel.includes('../assets/screening-catalog-v3.js'))throw new Error('surfaces must share canonical catalog');
-          if(!journey.includes('15 instrumentos clínicos canônicos')||!journey.includes('Outros recursos clínicos'))throw new Error('Journey classification/count missing');
+          if(journey.includes('screening-catalog-v3.js')||!panel.includes('../assets/screening-catalog-v3.js'))throw new Error('landing must be isolated; panel retains canonical catalog');
+          if(!journey.includes('id="patientForms"')||!journey.includes('./anamnese.html')||!journey.includes('./monitoramento.html?instrument=controle'))throw new Error('essential intake missing');
           if(!panel.includes("['Todos',...ORDER]")||/data-filter="Geral"/.test(panel))throw new Error('panel filters must derive from canonical order');
           if(/docs\.google\.com\/forms/i.test(journey)||/<iframe[^>]+forms\.google/i.test(journey))throw new Error('native Forms exposed in Journey');
           console.log('CANONICAL_15_SURFACES_PASS');
@@ -60,6 +60,7 @@ jobs:
       - run: node tests/bdi2-content-lock.test.mjs
       - run: node tests/hero-variants.test.mjs
       - run: node tests/branded-questionnaires.test.mjs
+      - run: node tests/landing-v4.test.mjs
       - run: node tests/validate-anamnese.mjs
       - name: Clean backend contract
         run: |
