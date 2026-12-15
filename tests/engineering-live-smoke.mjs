@@ -35,7 +35,9 @@ try{
   const notice=await c.request.get(base+'privacidade.html');
   assert.equal(notice.status(),200);
   assert.match(await notice.text(),/Informações antes de enviar dados/);
-  assert.equal(await p.locator('.service').count(),5);
+  assert.equal(await p.locator('.service').count(),6);
+  assert.equal(await p.locator('meta[property="og:image"]').getAttribute('content'),'https://i.pinimg.com/originals/8b/f8/ff/8bf8ff364dc447b4e60a9e8d92acbba3.jpg');
+  assert.equal(await p.locator('.closing .wrap').evaluate(el=>getComputedStyle(el).textAlign),'center');
   assert.equal(await p.locator('#splash,#obsForm,#screeningCanonicalGrid').count(),0);
   assert.match(await p.locator('#primary-cta').getAttribute('href'),/^https:\/\/api\.whatsapp\.com\/send\?phone=5535984640729/);
   await get('painel-rastreios/');await p.waitForSelector('.card');assert.equal(await p.locator('.card').count(),15);
