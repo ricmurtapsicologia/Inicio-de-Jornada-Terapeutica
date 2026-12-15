@@ -68,6 +68,7 @@ try {
   assert.equal(await page.locator('.footer-links').evaluate(el=>getComputedStyle(el).justifyContent),'center');
   assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),'https://i.pinimg.com/originals/8b/f8/ff/8bf8ff364dc447b4e60a9e8d92acbba3.jpg');
   assert.equal(await page.locator('.service img').count(),6);
+  assert.equal(await page.locator('.service').filter({hasText:'Regulação Emocional e Resiliência'}).locator('img').getAttribute('src'),'https://upload.wikimedia.org/wikipedia/commons/8/8d/Male-tourist-looking-at-mountains.jpg');
   await page.setViewportSize({width:390,height:844});
   reports.push('editorial v4.1: justificação desktop, alinhamento mobile, simetria 3+3 e 4 larguras sem overflow');
   await page.goto(base+'painel-rastreios/',{waitUntil:'domcontentloaded'});
