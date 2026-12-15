@@ -36,6 +36,10 @@ try{
   assert.equal(notice.status(),200);
   assert.match(await notice.text(),/Informações antes de enviar dados/);
   assert.equal(await p.locator('.service').count(),6);
+  const resilienceImage=p.locator('.service').filter({hasText:'Regulação Emocional e Resiliência'}).locator('img');
+  assert.equal(await resilienceImage.getAttribute('src'),'https://upload.wikimedia.org/wikipedia/commons/8/8d/Male-tourist-looking-at-mountains.jpg');
+  await resilienceImage.scrollIntoViewIfNeeded();
+  await p.waitForFunction(()=>{const im=[...document.querySelectorAll('.service img')].find(x=>x.src.includes('Male-tourist-looking-at-mountains.jpg'));return im?.complete&&im.naturalWidth>0},{},{timeout:30000});
   assert.equal(await p.locator('meta[property="og:image"]').getAttribute('content'),'https://i.pinimg.com/originals/8b/f8/ff/8bf8ff364dc447b4e60a9e8d92acbba3.jpg');
   assert.equal(await p.locator('.closing .wrap').evaluate(el=>getComputedStyle(el).textAlign),'center');
   assert.equal(await p.locator('#splash,#obsForm,#screeningCanonicalGrid').count(),0);
