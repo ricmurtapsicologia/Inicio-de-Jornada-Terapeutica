@@ -27,8 +27,7 @@ const catalog={
   ],
   otherResources:[
     {id:'controle',name:'Dados para continuidade do atendimento',desc:'Cadastro clínico e administrativo para organização do atendimento.',url:'./monitoramento.html?instrument=controle'},
-    {id:'anamnese',name:'Anamnese',desc:'Levantamento inicial estruturado da história clínica.',url:'./anamnese.html'},
-    {id:'guia',name:'Guia de Apoio à Saúde Mental',desc:'Material psicoeducativo de apoio, sem função de rastreio.',url:'https://ricmurtapsicologia.github.io/Guia-de-Apoio-a-Saude-Mental/'}
+    {id:'anamnese',name:'Anamnese',desc:'Levantamento inicial estruturado da história clínica.',url:'./anamnese.html'}
   ]
 };
 if(catalog.items.length!==catalog.count) throw new Error('SCREENING_CATALOG_COUNT_DRIFT');
@@ -132,7 +131,7 @@ JOURNEY_SECTION = '''        <!-- Rastreios e recursos clínicos -->
             <div class="form-links" id="screeningCanonicalGrid" aria-label="15 rastreios e monitoramentos clínicos"></div>
             <div class="resources-subsection" aria-labelledby="sec-outros-recursos">
                 <h3 id="sec-outros-recursos">Outros recursos clínicos</h3>
-                <p>Recursos de cadastro, anamnese e apoio psicoeducativo. Eles não integram a contagem dos 15 rastreios.</p>
+                <p>Recursos de cadastro e anamnese. Eles não integram a contagem dos 15 rastreios.</p>
                 <div class="form-links form-links--resources" id="otherResourcesGrid"></div>
             </div>
             <p class="final-words">Em caso de dúvida sobre qual instrumento utilizar, confirme com o psicólogo responsável antes do preenchimento. Rastreios apoiam a avaliação clínica e não estabelecem diagnóstico isoladamente.</p>
