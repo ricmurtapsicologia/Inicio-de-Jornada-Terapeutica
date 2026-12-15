@@ -59,19 +59,19 @@
       </div>
     </section>
 
-    <section class="card hidden" id="officialFormFallback" role="status" aria-live="polite">
+    <section class="card" id="officialFormFallback" role="status" aria-live="polite">
       <p class="eyebrow">Canal oficial para recebimento</p>
       <h2>Preencha sua anamnese no Google Forms</h2>
-      <p>Para garantir o registro das respostas, o preenchimento está sendo realizado temporariamente pelo formulário oficial. Você poderá responder com tranquilidade e receber a confirmação diretamente do Google Forms.</p>
+      <p>Preencha suas respostas no formulário oficial. Ao concluir, o Google Forms apresentará a confirmação do envio.</p>
       <a class="btn btn-primary" id="officialFormLink" href="https://docs.google.com/forms/d/e/1FAIpQLSdq_O3PzOusN_Kn-hQm6B-MV6958Ry7VgR-kOTv9PZyaja8xA/viewform" target="_blank" rel="noopener noreferrer">Abrir anamnese oficial</a>
       <p class="help">O preenchimento será feito em uma nova página. Nenhuma resposta é enviada por esta tela.</p>
     </section>
-    <div class="progress-wrap">
+    <div class="progress-wrap hidden">
       <div class="progress-row"><span id="progressText">Etapa 1</span><span id="progressPercent">0%</span></div>
       <progress class="progress" id="progressBar" max="100" value="0" aria-label="Progresso da anamnese">0%</progress>
     </div>
 
-    <form id="anamneseForm" novalidate autocomplete="off">
+    <form class="hidden" id="anamneseForm" novalidate autocomplete="off">
       <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
       <section class="card" id="formCard" aria-live="polite"></section>
       <button class="hidden" id="nativeSubmitGuard" type="submit" tabindex="-1" aria-hidden="true">Enviar</button>
@@ -97,17 +97,12 @@
 
 <script src="./anamnese-config.js?v=20261110-official-form-fallback"></script>
 <script>
-(function(){
-  if(window.ANAMNESE_BRIDGE_ENABLED!==false)return;
-  document.querySelector('.progress-wrap')?.classList.add('hidden');
-  document.getElementById('anamneseForm')?.classList.add('hidden');
-  const alternative=document.getElementById('officialFormFallback');
-  alternative?.classList.remove('hidden');
-})();
-</script>
-<script>
 (() => {
   'use strict';
+  if(window.ANAMNESE_BRIDGE_ENABLED!==true || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/.test(String(window.ANAMNESE_BRIDGE_URL||''))) return;
+  document.getElementById('officialFormFallback').classList.add('hidden');
+  document.querySelector('.progress-wrap').classList.remove('hidden');
+  document.getElementById('anamneseForm').classList.remove('hidden');
   const FORM_ID = '1fg3ZNgCfkbk4pEJaiNt3xY5vellVGI_129lDx8v-aPI';
   const BRIDGE_URL = window.ANAMNESE_BRIDGE_URL || '';
   const startedAt = Date.now();
